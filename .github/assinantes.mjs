@@ -58,6 +58,16 @@ for (let offset = 0; offset < 5000; offset += 100) {
 const lista = todas.filter(a => plano ? a.preapproval_plan_id === plano.id : /mastig/i.test(a.reason || ''));
 console.log(`Assinaturas na conta: ${todas.length} · do Mastigô: ${lista.length}${plano ? '' : ' (plano não encontrado pela busca)'}`);
 if (!plano && !lista.length && !todas.length) console.log('Nenhuma assinatura ainda. Se o plano foi criado em outra conta do Mercado Pago, o token precisa ser dessa conta.');
+// Diagnóstico de cobrança (sem nome, e-mail ou id: os registros do repositório público são públicos)
+for (const [i, a] of lista.entries()) {
+  const sm = a.summarized || {};
+  let tent = '';
+  try {
+    const pg = await api(`/authorized_payments/search?preapproval_id=${a.id}&limit=5`);
+    tent = (pg.results || []).map(p => `${(p.debit_date || p.date_created || '').slice(0, 10)} ${p.status}${p.payment?.status ? '/' + p.payment.status : ''}${p.payment?.status_detail ? ' (' + p.payment.status_detail + ')' : ''}`).join(' | ');
+  } catch { tent = 'não consultado'; }
+  console.log(`Assinatura ${i + 1}: ${a.status} · criada ${(a.date_created || '').slice(0, 10)} · próxima cobrança ${(a.next_payment_date || '—').slice(0, 16)} · cobradas ${sm.charged_quantity || 0} · pendentes ${sm.pending_charge_quantity ?? '—'} · última ${(sm.last_charged_date || '—').slice(0, 10)} · semáforo ${sm.semaphore || '—'} · tentativas: ${tent || 'nenhuma'}`);
+}
 const contas = {}; let semEmail = 0;
 for (const a of lista) {
   const s = situacao(a);
