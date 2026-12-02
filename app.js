@@ -1,6 +1,6 @@
-import { foods, foodGroups, stages, initialState, summarize, normalize, today,icoAlimento} from './data.js?v=1b4ee77';
-import { createModulos, paginasConsultorio, paginasOcultas } from './modulos.js?v=1b4ee77';
-import { agendar as agendarNuvem, sincronizarAoAbrir } from './nuvem.js?v=1b4ee77';
+import { foods, foodGroups, stages, initialState, summarize, normalize, today,icoAlimento} from './data.js?v=2b62070';
+import { createModulos, paginasConsultorio, paginasOcultas } from './modulos.js?v=2b62070';
+import { agendar as agendarNuvem, sincronizarAoAbrir } from './nuvem.js?v=2b62070';
 const $ = s => document.querySelector(s);
 const esc = value => String(value ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const icons = {

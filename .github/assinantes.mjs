@@ -73,7 +73,7 @@ if (!plano && !lista.length && !todas.length) console.log('Nenhuma assinatura ai
 // Registro sem nome, e-mail ou id: os registros do repositório público são públicos.
 const EMAIL = {};
 for (const [i, a] of lista.entries()) {
-  try { TENT[a.id] = (await api(`/authorized_payments/search?preapproval_id=${a.id}&limit=50`)).results || []; } catch { TENT[a.id] = []; }
+  try { TENT[a.id] = (await api(`/authorized_payments/search?preapproval_id=${a.id}&limit=10`)).results || []; } catch (e) { TENT[a.id] = []; console.log(`Tentativas não consultadas: ${String(e.message || e).slice(0, 120)}`); }
   EMAIL[a.id] = a.payer_email || '';
   const u = ultima(a);
   if (!EMAIL[a.id] && u?.pagamento) { try { EMAIL[a.id] = (await api(`/v1/payments/${u.pagamento}`))?.payer?.email || ''; } catch { /* sem e-mail */ } }
