@@ -2,6 +2,7 @@
  "sal": "mastigo-assinantes-v1",
  "plano": true,
  "contas": {},
- "semEmail": 1,
- "atualizadoEm": "2026-11-25T15:33:08.085Z"
+ "semEmail": 0,
+ "recusadasSemEmail": 1,
+ "atualizadoEm": "2026-12-02T17:07:33.136Z"
 }
