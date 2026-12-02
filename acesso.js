@@ -1,9 +1,9 @@
 // Tela do acesso master do pré-lançamento (ver acesso-guarda.js).
-import { derivarChave, sha256 } from './acesso-chave.js?v=a55dc13';
-import { iconeAlimento } from './alimentos-icones.js?v=a55dc13';
-import { SITE } from './config-site.js?v=a55dc13';
-import { verificarAssinatura, salvarConta } from './assinatura.js?v=a55dc13';
-import { entrarComoDona, entrar as entrarNuvem, baixar, aplicarNoAparelho, enviar, pedirNovaSenha, sessaoLocal } from './nuvem.js?v=a55dc13';
+import { derivarChave, sha256 } from './acesso-chave.js?v=1b4ee77';
+import { iconeAlimento } from './alimentos-icones.js?v=1b4ee77';
+import { SITE } from './config-site.js?v=1b4ee77';
+import { verificarAssinatura, salvarConta } from './assinatura.js?v=1b4ee77';
+import { entrarComoDona, entrar as entrarNuvem, baixar, aplicarNoAparelho, enviar, pedirNovaSenha, sessaoLocal } from './nuvem.js?v=1b4ee77';
 
 const $ = s => document.querySelector(s);
 const A = window.MASTIGO_ACESSO || { ativo: false };
@@ -21,11 +21,13 @@ try { conta = JSON.parse(localStorage.getItem('mastigo-conta') || 'null'); } cat
 if (conta) {
   const box = $('#clientes'), nome = String(conta.nome || '').split(' ')[0];
   const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const MSG = { cancelada: 'Sua assinatura do Mastigô foi cancelada no Mercado Pago.', 'cancelada-no-teste': 'Sua assinatura foi cancelada durante o teste grátis.', pausada: 'Sua assinatura está pausada no Mercado Pago.' };
+  const MSG = { cancelada: 'Sua assinatura do Mastigô foi cancelada no Mercado Pago.', 'cancelada-no-teste': 'Sua assinatura foi cancelada durante o teste grátis.', pausada: 'Sua assinatura está pausada no Mercado Pago.', recusada: 'O cartão recusou a cobrança da sua assinatura do Mastigô.' };
   box.innerHTML = conta.status === 'bloqueada' && conta.situacaoMp === 'nao-encontrada'
     ? `<b>Não encontramos sua assinatura${nome ? `, ${esc(nome)}` : ''}.</b><p>Procuramos no Mercado Pago pelo e-mail <b>${esc(conta.email || '')}</b>. Se você assinou com outro e-mail, informe abaixo.</p>
 <form id="email-mp" class="email-mp"><label for="em-mp">E-mail da sua conta do Mercado Pago</label><input id="em-mp" type="email" required autocomplete="email" value="${esc(conta.emailMp || '')}"><button class="botao botao-roxo" type="submit">Conferir e entrar</button><p id="em-erro" class="erro" role="alert"></p></form>
 <p>Ainda não assinou? <a href="${esc(SITE.checkoutUrl)}">Assinar no Mercado Pago</a> (os ${SITE.diasTeste} primeiros dias são grátis).</p>`
+    : conta.status === 'bloqueada' && conta.situacaoMp === 'recusada'
+    ? `<b>${esc(MSG.recusada)}</b><p>Seu acesso está suspenso até o pagamento ser aprovado. Seus dados continuam guardados. Libere o limite do cartão ou troque o cartão na sua conta do Mercado Pago (Assinaturas); o Mercado Pago tenta cobrar de novo nos próximos dias e o acesso volta sozinho quando a cobrança for aprovada.</p><a class="botao botao-roxo" href="https://www.mercadopago.com.br/subscriptions">Atualizar o cartão no Mercado Pago</a>`
     : conta.status === 'bloqueada'
     ? `<b>${esc(MSG[conta.situacaoMp] || 'Sua assinatura não está ativa.')}</b><p>Seus dados continuam guardados neste aparelho. Para voltar a usar, assine de novo.</p><a class="botao botao-roxo" href="${esc(SITE.checkoutUrl)}">Assinar novamente</a>`
     : conta.status === 'aguardando-cartao' && SITE.checkoutUrl

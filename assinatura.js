@@ -1,6 +1,6 @@
 // Situação da assinatura do profissional (teste de 7 dias → mensal). Nesta versão sem servidor, fica no
 // navegador; quando o servidor estiver no ar, a confirmação vem do Mercado Pago (webhook) e não daqui.
-import { SITE } from './config-site.js?v=a55dc13';
+import { SITE } from './config-site.js?v=1b4ee77';
 const CHAVE = 'mastigo-conta';
 const DIA = 86400000;
 export function lerConta() { try { return JSON.parse(localStorage.getItem(CHAVE) || 'null'); } catch { return null; } }
@@ -24,6 +24,8 @@ export const dataBR = iso => new Date(iso).toLocaleDateString('pt-BR', { day: '2
 // A integração (GitHub Actions do site, a cada 15 min) publica assinantes.json com a situação de cada
 // assinatura, identificada por um código embaralhado do e-mail do pagador no Mercado Pago.
 // Regras: assinatura em teste, paga ou com cobrança em andamento → libera. Cancelada ou pausada → bloqueia.
+// Cobrança recusada pelo cartão → libera no dia da recusa e bloqueia a partir do dia seguinte (horário de Brasília),
+// até o Mercado Pago aprovar uma nova tentativa (aí a lista volta a dizer "pagante" e o acesso volta sozinho).
 // E-mail não encontrado → libera por 2 dias depois do cartão (a lista demora até 15 min e o e-mail do
 // Mercado Pago pode ser outro); depois disso pede o e-mail usado no Mercado Pago.
 // Se o arquivo não carregar, ou o Mercado Pago não informar e-mails, nada é bloqueado.
@@ -36,6 +38,10 @@ export async function codigoEmail(email, sal) {
 }
 export function decidir(conta, lista, achado, agora = Date.now()) {
   if (!lista || !conta) return { acesso: true, motivo: 'sem-lista' };
+  if (achado?.s === 'recusada') {
+    const corte = (Date.parse(`${achado.desde}T00:00:00-03:00`) || agora) + DIA;
+    return agora >= corte ? { acesso: false, motivo: 'recusada' } : { acesso: true, motivo: 'recusada-aviso' };
+  }
   if (achado) return BLOQUEIA.has(achado.s) ? { acesso: false, motivo: achado.s } : { acesso: true, motivo: achado.s };
   if (lista.semEmail > 0) return { acesso: true, motivo: 'sem-email-no-mp' };
   const desde = Date.parse(conta.cartaoEm || conta.criadoEm || '') || agora;

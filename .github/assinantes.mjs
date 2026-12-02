@@ -26,18 +26,29 @@ async function api(caminho) {
 }
 export const codigo = email => createHash('sha256').update(`${SAL}:${String(email).trim().toLowerCase()}`).digest('hex').slice(0, 20);
 
+// Última cobrança tentada (authorized_payments), preenchida mais abaixo para cada assinatura
+const TENT = {};
+function ultima(a) {
+  const t = (TENT[a.id] || []).filter(p => p.payment?.status);
+  t.sort((x, y) => String(x.last_modified || x.debit_date || x.date_created).localeCompare(String(y.last_modified || y.debit_date || y.date_created)));
+  const u = t[t.length - 1];
+  return u ? { data: (u.last_modified || u.debit_date || u.date_created || '').slice(0, 10), status: u.payment.status, detalhe: u.payment.status_detail || '', pagamento: u.payment.id } : null;
+}
+const aprovadas = a => (TENT[a.id] || []).filter(p => p.payment?.status === 'approved').length;
 function situacao(a, agora = Date.now()) {
   const cobradas = Number(a?.summarized?.charged_quantity) || 0;
   if (a.status === 'cancelled') return cobradas ? 'cancelada' : 'cancelada-no-teste';
   if (a.status === 'paused') return 'pausada';
   if (a.status === 'authorized') {
-    if (cobradas > 0) return 'pagante';
+    // O Mercado Pago conta a tentativa recusada em charged_quantity: a recusa vem antes de "pagante"
+    if (ultima(a)?.status === 'rejected') return 'recusada';
+    if (aprovadas(a) > 0 || Number(a?.summarized?.charged_amount) > 0) return 'pagante';
     const inicio = Date.parse(a.date_created || '') || agora;
     return agora - inicio > (DIAS_TESTE + 1) * 864e5 ? 'cobranca-pendente' : 'teste';
   }
   return 'pendente';
 }
-const PESO = { pagante: 6, teste: 5, 'cobranca-pendente': 4, pausada: 3, pendente: 2, cancelada: 1, 'cancelada-no-teste': 1 };
+const PESO = { pagante: 6, teste: 5, 'cobranca-pendente': 4, recusada: 3.5, pausada: 3, pendente: 2, cancelada: 1, 'cancelada-no-teste': 1 };
 
 const eu = await api('/users/me').catch(() => null);
 if (eu) console.log(`Conta do token: ${eu.first_name || ''} ${String(eu.last_name || '').slice(0, 1)}. (${eu.site_id || ''}, ${eu.user_type || 'pessoa'})`);
@@ -58,22 +69,25 @@ for (let offset = 0; offset < 5000; offset += 100) {
 const lista = todas.filter(a => plano ? a.preapproval_plan_id === plano.id : /mastig/i.test(a.reason || ''));
 console.log(`Assinaturas na conta: ${todas.length} · do Mastigô: ${lista.length}${plano ? '' : ' (plano não encontrado pela busca)'}`);
 if (!plano && !lista.length && !todas.length) console.log('Nenhuma assinatura ainda. Se o plano foi criado em outra conta do Mercado Pago, o token precisa ser dessa conta.');
-// Diagnóstico de cobrança (sem nome, e-mail ou id: os registros do repositório público são públicos)
+// Tentativas de cobrança e e-mail do pagador (quando a assinatura não traz o e-mail, ele vem do pagamento).
+// Registro sem nome, e-mail ou id: os registros do repositório público são públicos.
+const EMAIL = {};
 for (const [i, a] of lista.entries()) {
+  try { TENT[a.id] = (await api(`/authorized_payments/search?preapproval_id=${a.id}&limit=50`)).results || []; } catch { TENT[a.id] = []; }
+  EMAIL[a.id] = a.payer_email || '';
+  const u = ultima(a);
+  if (!EMAIL[a.id] && u?.pagamento) { try { EMAIL[a.id] = (await api(`/v1/payments/${u.pagamento}`))?.payer?.email || ''; } catch { /* sem e-mail */ } }
   const sm = a.summarized || {};
-  let tent = '';
-  try {
-    const pg = await api(`/authorized_payments/search?preapproval_id=${a.id}&limit=5`);
-    tent = (pg.results || []).map(p => `${(p.debit_date || p.date_created || '').slice(0, 10)} ${p.status}${p.payment?.status ? '/' + p.payment.status : ''}${p.payment?.status_detail ? ' (' + p.payment.status_detail + ')' : ''}`).join(' | ');
-  } catch { tent = 'não consultado'; }
-  console.log(`Assinatura ${i + 1}: ${a.status} · criada ${(a.date_created || '').slice(0, 10)} · próxima cobrança ${(a.next_payment_date || '—').slice(0, 16)} · cobradas ${sm.charged_quantity || 0} · pendentes ${sm.pending_charge_quantity ?? '—'} · última ${(sm.last_charged_date || '—').slice(0, 10)} · semáforo ${sm.semaphore || '—'} · tentativas: ${tent || 'nenhuma'}`);
+  console.log(`Assinatura ${i + 1}: ${a.status} · ${situacao(a)} · criada ${(a.date_created || '').slice(0, 10)} · próxima cobrança ${(a.next_payment_date || '—').slice(0, 16)} · cobradas ${sm.charged_quantity || 0} · última tentativa ${u ? `${u.data} ${u.status}${u.detalhe ? ' (' + u.detalhe + ')' : ''}` : 'nenhuma'} · e-mail ${a.payer_email ? 'na assinatura' : EMAIL[a.id] ? 'achado no pagamento' : 'não informado'}`);
 }
 const contas = {}; let semEmail = 0;
 for (const a of lista) {
   const s = situacao(a);
-  if (!a.payer_email) { if (s !== 'pendente') semEmail++; continue; }
-  const k = codigo(a.payer_email);
-  if (!contas[k] || PESO[s] > PESO[contas[k].s]) contas[k] = { s, desde: (a.date_created || '').slice(0, 10) };
+  const email = EMAIL[a.id] || a.payer_email;
+  if (!email) { if (s !== 'pendente') semEmail++; continue; }
+  const k = codigo(email);
+  const desde = s === 'recusada' ? ultima(a).data : (a.date_created || '').slice(0, 10);
+  if (!contas[k] || PESO[s] > PESO[contas[k].s]) contas[k] = { s, desde };
 }
 const novo = { sal: SAL, plano: !!plano, contas: Object.fromEntries(Object.entries(contas).sort()), semEmail };
 const antigo = existsSync('assinantes.json') ? JSON.parse(readFileSync('assinantes.json', 'utf8')) : null;
@@ -89,7 +103,7 @@ const SUPA_SECRET = process.env.SUPABASE_SECRET;
 if (SUPA_SECRET) {
   const enxuta = a => ({
     status: a.status, date_created: a.date_created, next_payment_date: a.next_payment_date,
-    payer_id: a.payer_id, payer_email: a.payer_email, payer_first_name: a.payer_first_name, payer_last_name: a.payer_last_name,
+    payer_id: a.payer_id, payer_email: EMAIL[a.id] || a.payer_email, situacao: situacao(a), ultima_tentativa: ultima(a), payer_first_name: a.payer_first_name, payer_last_name: a.payer_last_name,
     summarized: { charged_quantity: a.summarized?.charged_quantity || 0, charged_amount: a.summarized?.charged_amount || 0 },
     auto_recurring: { start_date: a.auto_recurring?.start_date }
   });

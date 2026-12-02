@@ -3,10 +3,10 @@
 // que tem o token em segredo, grava o relatório no Supabase (tabela relatorio_vendas). Aqui a dona entra
 // com a conta dela na nuvem e lê; só contas marcadas em public.donos conseguem ler
 // (database/supabase_002_vendas.sql). Nenhum token é pedido nem guardado no navegador.
-import { SITE } from './config-site.js?v=a55dc13';
-import { moedaBR } from './assinatura.js?v=a55dc13';
-import { baixarCSV } from './util-nutri.js?v=a55dc13';
-import * as nuvem from './nuvem.js?v=a55dc13';
+import { SITE } from './config-site.js?v=1b4ee77';
+import { moedaBR } from './assinatura.js?v=1b4ee77';
+import { baixarCSV } from './util-nutri.js?v=1b4ee77';
+import * as nuvem from './nuvem.js?v=1b4ee77';
 
 const CHAVE_TOKEN = 'mastigo-mp-token'; // token antigo, só para apagar de navegadores que o guardaram
 const MP = {
@@ -22,6 +22,7 @@ export const SITUACOES = {
   teste: { nome: 'Em teste grátis', cor: '#1e8bff' },
   pagante: { nome: 'Pagando', cor: '#00a892' },
   'cobranca-pendente': { nome: '1ª cobrança pendente', cor: '#ff7a00' },
+  recusada: { nome: 'Cartão recusado', cor: '#e04f00' },
   pausada: { nome: 'Pausada', cor: '#a08bd0' },
   'cancelada-no-teste': { nome: 'Cancelou no teste', cor: '#c0124f' },
   cancelada: { nome: 'Cancelou depois de pagar', cor: '#c0124f' },
@@ -32,7 +33,8 @@ export function situacaoAssinatura(a, agora = Date.now(), diasTeste = SITE.diasT
   if (a?.status === 'cancelled') return cobradas ? 'cancelada' : 'cancelada-no-teste';
   if (a?.status === 'paused') return 'pausada';
   if (a?.status === 'authorized') {
-    if (cobradas > 0) return 'pagante';
+    if (a.ultima_tentativa?.status === 'rejected') return 'recusada'; // o Mercado Pago conta a recusa em charged_quantity
+    if (a.situacao === 'pagante' || (a.situacao === undefined && cobradas > 0)) return 'pagante';
     const inicio = Date.parse(a.date_created || a.auto_recurring?.start_date || '') || agora;
     return agora - inicio > (diasTeste + 1) * 864e5 ? 'cobranca-pendente' : 'teste';
   }
@@ -44,7 +46,7 @@ export function resumoVendas(lista, preco = SITE.preco, agora = Date.now()) {
   for (const a of lista) { c[situacaoAssinatura(a, agora)]++; recebido += Number(a?.summarized?.charged_amount) || 0; }
   const usando = c.teste + c.pagante + c['cobranca-pendente'];
   const compraram = c.pagante + c.cancelada;
-  const terminaramTeste = compraram + c['cancelada-no-teste'] + c['cobranca-pendente'];
+  const terminaramTeste = compraram + c['cancelada-no-teste'] + c['cobranca-pendente'] + c.recusada;
   return {
     contagem: c, total: lista.length, usando, emTeste: c.teste, pagando: c.pagante, compraram,
     cancelaram: c.cancelada + c['cancelada-no-teste'], recebido: Math.round(recebido * 100) / 100,
@@ -94,7 +96,7 @@ ${cartao('Conversão do teste', r.conversao == null ? '–' : `${r.conversao}%`,
 ${cartao('Total de assinaturas', r.total, `${r.contagem['cobranca-pendente']} com 1ª cobrança pendente · ${r.contagem.pausada} pausadas`, '#8a7aa6')}
 </div>
 ${lista.length ? `<div class="vd-tabela-rolagem"><table class="vd-tabela"><thead><tr><th>Cliente</th><th>Situação</th><th>Assinou em</th><th>Próxima cobrança</th><th>Cobranças</th><th>Recebido</th></tr></thead><tbody>
-${lista.map(a => { const s = situacaoAssinatura(a), sit = SITUACOES[s]; return `<tr><td>${cliente(a)}</td><td><span class="vd-sit" style="--cor:${sit.cor}">${sit.nome}</span></td><td>${dataBR(a.date_created)}</td><td>${['teste', 'pagante', 'cobranca-pendente'].includes(s) ? dataBR(a.next_payment_date) : '–'}</td><td>${Number(a.summarized?.charged_quantity) || 0}</td><td>${moedaBR(Number(a.summarized?.charged_amount) || 0)}</td></tr>`; }).join('')}
+${lista.map(a => { const s = situacaoAssinatura(a), sit = SITUACOES[s]; return `<tr><td>${cliente(a)}</td><td><span class="vd-sit" style="--cor:${sit.cor}">${sit.nome}</span></td><td>${dataBR(a.date_created)}</td><td>${['teste', 'pagante', 'cobranca-pendente', 'recusada'].includes(s) ? dataBR(a.next_payment_date) : '–'}</td><td>${Number(a.summarized?.charged_quantity) || 0}</td><td>${moedaBR(Number(a.summarized?.charged_amount) || 0)}</td></tr>`; }).join('')}
 </tbody></table></div>` : '<div class="empty">Nenhuma assinatura ainda. Quando alguém assinar pela página de entrada, aparece aqui.</div>'}
 <p class="helper">Quem preencheu o cadastro mas não chegou a assinar no Mercado Pago não aparece aqui: esse cadastro fica só no aparelho da pessoa até o Mastigô ter servidor.</p>
 </section>`;
