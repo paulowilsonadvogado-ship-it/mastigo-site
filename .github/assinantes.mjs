@@ -43,6 +43,7 @@ function situacao(a, agora = Date.now()) {
     // O Mercado Pago conta a tentativa recusada em charged_quantity: a recusa vem antes de "pagante"
     if (ultima(a)?.status === 'rejected') return 'recusada';
     if (aprovadas(a) > 0 || Number(a?.summarized?.charged_amount) > 0) return 'pagante';
+    if (planoSemTeste && a.preapproval_plan_id === planoSemTeste.id) return 'cobranca-pendente';
     const inicio = Date.parse(a.date_created || '') || agora;
     return agora - inicio > (DIAS_TESTE + 1) * 864e5 ? 'cobranca-pendente' : 'teste';
   }
@@ -59,6 +60,8 @@ for (const st of ['']) { // uma consulta só: a busca já traz os planos em toda
 }
 console.log(`Planos na conta: ${planos.length} · ${planos.map(p => `"${p.reason}" (${p.status}${p.external_reference ? ', ' + p.external_reference : ''})`).join(' | ') || 'nenhum'}`);
 const plano = planos.find(p => p.external_reference === 'MASTIGO-MENSAL') || planos.find(p => /mastig/i.test(p.reason || ''));
+const planoSemTeste = planos.find(p => p.external_reference === 'MASTIGO-MENSAL-SEM-TESTE');
+const idsPlanos = new Set([plano?.id, planoSemTeste?.id].filter(Boolean));
 const todas = [];
 for (let offset = 0; offset < 5000; offset += 100) {
   const pg = await api(`/preapproval/search?limit=100&offset=${offset}`);
@@ -66,7 +69,7 @@ for (let offset = 0; offset < 5000; offset += 100) {
   if ((pg.results || []).length < 100) break;
 }
 // Assinaturas do plano do Mastigô; se o plano não aparecer na busca, as que citam "Mastigô" no motivo
-const lista = todas.filter(a => plano ? a.preapproval_plan_id === plano.id : /mastig/i.test(a.reason || ''));
+const lista = todas.filter(a => plano ? idsPlanos.has(a.preapproval_plan_id) : /mastig/i.test(a.reason || ''));
 console.log(`Assinaturas na conta: ${todas.length} · do Mastigô: ${lista.length}${plano ? '' : ' (plano não encontrado pela busca)'}`);
 if (!plano && !lista.length && !todas.length) console.log('Nenhuma assinatura ainda. Se o plano foi criado em outra conta do Mercado Pago, o token precisa ser dessa conta.');
 // Tentativas de cobrança e e-mail do pagador (quando a assinatura não traz o e-mail, ele vem do pagamento).
@@ -80,21 +83,22 @@ for (const [i, a] of lista.entries()) {
   const sm = a.summarized || {};
   console.log(`Assinatura ${i + 1}: ${a.status} · ${situacao(a)} · criada ${(a.date_created || '').slice(0, 10)} · próxima cobrança ${(a.next_payment_date || '—').slice(0, 16)} · cobradas ${sm.charged_quantity || 0} · última tentativa ${u ? `${u.data} ${u.status}${u.detalhe ? ' (' + u.detalhe + ')' : ''}` : 'nenhuma'} · e-mail ${a.payer_email ? 'na assinatura' : EMAIL[a.id] ? 'achado no pagamento' : 'não informado'}`);
 }
-const contas = {}; let semEmail = 0;
+const contas = {}; let semEmail = 0, recusadasSemEmail = 0;
 for (const a of lista) {
   const s = situacao(a);
   const email = EMAIL[a.id] || a.payer_email;
-  if (!email) { if (s !== 'pendente') semEmail++; continue; }
+  if (!email) { if (s === 'recusada') recusadasSemEmail++; else if (['teste', 'pagante', 'cobranca-pendente'].includes(s)) semEmail++; continue; }
   const k = codigo(email);
   const desde = s === 'recusada' ? ultima(a).data : (a.date_created || '').slice(0, 10);
   if (!contas[k] || PESO[s] > PESO[contas[k].s]) contas[k] = { s, desde };
 }
-const novo = { sal: SAL, plano: !!plano, contas: Object.fromEntries(Object.entries(contas).sort()), semEmail };
+const novo = { sal: SAL, plano: !!plano, contas: Object.fromEntries(Object.entries(contas).sort()), semEmail, recusadasSemEmail };
 const antigo = existsSync('assinantes.json') ? JSON.parse(readFileSync('assinantes.json', 'utf8')) : null;
 const mudou = !antigo || JSON.stringify({ ...antigo, atualizadoEm: undefined }) !== JSON.stringify(novo);
 if (mudou) writeFileSync('assinantes.json', JSON.stringify({ ...novo, atualizadoEm: new Date().toISOString() }, null, 1) + '\n');
 const cont = {}; for (const a of lista) { const s = situacao(a); cont[s] = (cont[s] || 0) + 1; }
-console.log(`Assinaturas lidas: ${lista.length} · ${JSON.stringify(cont)} · sem e-mail: ${semEmail} · arquivo ${mudou ? 'atualizado' : 'sem mudança'}.`);
+console.log(`Plano sem teste: ${planoSemTeste ? 'sim' : 'ainda não criado'}`);
+console.log(`Assinaturas lidas: ${lista.length} · ${JSON.stringify(cont)} · sem e-mail (liberam): ${semEmail} · recusadas sem e-mail: ${recusadasSemEmail} · arquivo ${mudou ? 'atualizado' : 'sem mudança'}.`);
 
 // Relatório da aba "Vendas do Mastigô": grava no Supabase (tabela relatorio_vendas, que só a conta da dona lê).
 // O navegador não pode consultar o Mercado Pago direto (o Mercado Pago bloqueia), por isso o relatório sai daqui.

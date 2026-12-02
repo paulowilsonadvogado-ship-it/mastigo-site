@@ -6,6 +6,11 @@
 // O cartão é digitado só no Mercado Pago. Se apagar o link, o teste volta a começar sem pedir cartão.
 export const SITE = {
   checkoutUrl: 'https://mpago.la/1S5ZiAy',
+  // Plano sem teste grátis (código MASTIGO-MENSAL-SEM-TESTE) para quem volta depois de cancelar ou de ter o
+  // cartão recusado: o teste de 7 dias é só na primeira assinatura. Vazio = o botão leva à troca de cartão.
+  checkoutSemTesteUrl: '',
+  // Onde a assinante troca o cartão da assinatura que já existe (sem novo teste)
+  trocarCartaoUrl: 'https://www.mercadopago.com.br/subscriptions',
   preco: 89.90,
   diasTeste: 7,
   // Dados do fornecedor: o Decreto 7.962/2013 (art. 2º) exige nome/razão social, CPF ou CNPJ,

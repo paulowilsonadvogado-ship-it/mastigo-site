@@ -1,9 +1,9 @@
 // Tela do acesso master do pré-lançamento (ver acesso-guarda.js).
-import { derivarChave, sha256 } from './acesso-chave.js?v=2b62070';
-import { iconeAlimento } from './alimentos-icones.js?v=2b62070';
-import { SITE } from './config-site.js?v=2b62070';
-import { verificarAssinatura, salvarConta } from './assinatura.js?v=2b62070';
-import { entrarComoDona, entrar as entrarNuvem, baixar, aplicarNoAparelho, enviar, pedirNovaSenha, sessaoLocal } from './nuvem.js?v=2b62070';
+import { derivarChave, sha256 } from './acesso-chave.js?v=5d43883';
+import { iconeAlimento } from './alimentos-icones.js?v=5d43883';
+import { SITE } from './config-site.js?v=5d43883';
+import { verificarAssinatura, salvarConta, moedaBR } from './assinatura.js?v=5d43883';
+import { entrarComoDona, entrar as entrarNuvem, baixar, aplicarNoAparelho, enviar, pedirNovaSenha, sessaoLocal } from './nuvem.js?v=5d43883';
 
 const $ = s => document.querySelector(s);
 const A = window.MASTIGO_ACESSO || { ativo: false };
@@ -27,9 +27,9 @@ if (conta) {
 <form id="email-mp" class="email-mp"><label for="em-mp">E-mail da sua conta do Mercado Pago</label><input id="em-mp" type="email" required autocomplete="email" value="${esc(conta.emailMp || '')}"><button class="botao botao-roxo" type="submit">Conferir e entrar</button><p id="em-erro" class="erro" role="alert"></p></form>
 <p>Ainda não assinou? <a href="${esc(SITE.checkoutUrl)}">Assinar no Mercado Pago</a> (os ${SITE.diasTeste} primeiros dias são grátis).</p>`
     : conta.status === 'bloqueada' && conta.situacaoMp === 'recusada'
-    ? `<b>${esc(MSG.recusada)}</b><p>Seu acesso está suspenso até o pagamento ser aprovado. Seus dados continuam guardados. Libere o limite do cartão ou troque o cartão na sua conta do Mercado Pago (Assinaturas); o Mercado Pago tenta cobrar de novo nos próximos dias e o acesso volta sozinho quando a cobrança for aprovada.</p><a class="botao botao-roxo" href="https://www.mercadopago.com.br/subscriptions">Atualizar o cartão no Mercado Pago</a>`
+    ? `<b>Acesso suspenso: o cartão recusou a cobrança${nome ? `, ${esc(nome)}` : ''}.</b><p>O período de teste grátis já terminou. Para continuar usando o Mastigô, cadastre um novo cartão para o débito de ${moedaBR(SITE.preco)} por mês na sua assinatura do Mercado Pago. O acesso volta assim que a cobrança for aprovada, e seus dados continuam guardados.</p><a class="botao botao-roxo" href="${esc(SITE.trocarCartaoUrl)}">Cadastrar novo cartão no Mercado Pago</a><p>Dúvidas: <a href="mailto:${esc(SITE.empresa.email)}">${esc(SITE.empresa.email)}</a></p>`
     : conta.status === 'bloqueada'
-    ? `<b>${esc(MSG[conta.situacaoMp] || 'Sua assinatura não está ativa.')}</b><p>Seus dados continuam guardados neste aparelho. Para voltar a usar, assine de novo.</p><a class="botao botao-roxo" href="${esc(SITE.checkoutUrl)}">Assinar novamente</a>`
+    ? `<b>${esc(MSG[conta.situacaoMp] || 'Sua assinatura não está ativa.')}</b><p>Seus dados continuam guardados. Para voltar a usar, assine de novo (o teste grátis vale só para a primeira assinatura).</p><a class="botao botao-roxo" href="${esc(SITE.checkoutSemTesteUrl || SITE.checkoutUrl)}">Assinar novamente</a><p>Dúvidas: <a href="mailto:${esc(SITE.empresa.email)}">${esc(SITE.empresa.email)}</a></p>`
     : conta.status === 'aguardando-cartao' && SITE.checkoutUrl
     ? `<b>Falta só o cartão${nome ? `, ${esc(nome)}` : ''}.</b><p>Seu cadastro está feito. Para entrar, conclua a assinatura no Mercado Pago (os ${SITE.diasTeste} primeiros dias são grátis).</p><a class="botao botao-roxo" href="${esc(SITE.checkoutUrl)}">Cadastrar o cartão</a>`
     : `<b>Olá${nome ? `, ${esc(nome)}` : ''}!</b><p>Seu cadastro está completo neste aparelho.</p><a class="botao botao-roxo" href="./sistema.html">Abrir o sistema</a>`;

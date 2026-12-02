@@ -2,11 +2,11 @@
 // as atualizações (novidades, plano/prescrições enviadas, escada do comer, diário e consultas).
 // Na demonstração os dados ficam no navegador. Na versão com servidor, o login usa o provedor de
 // identidade (JWT) e a tabela pipoca.guardians, e o RLS limita os pais à própria criança.
-import { foods, stages, icoAlimento } from './data.js?v=2b62070';
-import { uid, dataBR, lerImagem } from './util-nutri.js?v=2b62070';
-import { comportamentos, texturas } from './anamnese.js?v=2b62070';
-import { idadeEmAnos, idadeTexto, escadaDoComer } from './nutri-ref.js?v=2b62070';
-import { tiposNovidade, normalizarTelefone, formatarTelefone, mensagemAviso, linkWhatsApp } from './whatsapp.js?v=2b62070';
+import { foods, stages, icoAlimento } from './data.js?v=5d43883';
+import { uid, dataBR, lerImagem } from './util-nutri.js?v=5d43883';
+import { comportamentos, texturas } from './anamnese.js?v=5d43883';
+import { idadeEmAnos, idadeTexto, escadaDoComer } from './nutri-ref.js?v=5d43883';
+import { tiposNovidade, normalizarTelefone, formatarTelefone, mensagemAviso, linkWhatsApp } from './whatsapp.js?v=5d43883';
 
 const MAX_TENTATIVAS = 5, BLOQUEIO_MIN = 10;
 
