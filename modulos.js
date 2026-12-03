@@ -1,18 +1,18 @@
 // Agrega os módulos de consultório de nutrição ao app principal.
-import { createFinanceiro, financeiroInicial } from './financeiro.js?v=5d43883';
-import * as nuvem from './nuvem.js?v=5d43883';
-import { createAnamnese } from './anamnese.js?v=5d43883';
-import { createPlano } from './plano.js?v=5d43883';
-import { createPrescricao } from './prescricao.js?v=5d43883';
-import { createPortal } from './portal.js?v=5d43883';
-import { createBiblioteca } from './biblioteca.js?v=5d43883';
-import { createTrilha, trilhaDemo } from './trilha.js?v=5d43883';
-import { createVendas } from './vendas.js?v=5d43883';
-import { createCopia } from './copia.js?v=5d43883';
-import { perfilPadrao, lerImagem, uid } from './util-nutri.js?v=5d43883';
-import { SITE } from './config-site.js?v=5d43883';
-import { lerConta, salvarConta, situacao, diasRestantes, dataBR, moedaBR, verificarAssinatura } from './assinatura.js?v=5d43883';
-import { formatarTelefone } from './whatsapp.js?v=5d43883';
+import { createFinanceiro, financeiroInicial } from './financeiro.js?v=c6cfca7';
+import * as nuvem from './nuvem.js?v=c6cfca7';
+import { createAnamnese } from './anamnese.js?v=c6cfca7';
+import { createPlano } from './plano.js?v=c6cfca7';
+import { createPrescricao } from './prescricao.js?v=c6cfca7';
+import { createPortal } from './portal.js?v=c6cfca7';
+import { createBiblioteca } from './biblioteca.js?v=c6cfca7';
+import { createTrilha, trilhaDemo } from './trilha.js?v=c6cfca7';
+import { createVendas } from './vendas.js?v=c6cfca7';
+import { createCopia } from './copia.js?v=c6cfca7';
+import { perfilPadrao, lerImagem, uid } from './util-nutri.js?v=c6cfca7';
+import { SITE } from './config-site.js?v=c6cfca7';
+import { lerConta, salvarConta, situacao, diasRestantes, dataBR, moedaBR, verificarAssinatura } from './assinatura.js?v=c6cfca7';
+import { formatarTelefone } from './whatsapp.js?v=c6cfca7';
 
 export const paginasOcultas = { entrar: 'Área da família' };
 

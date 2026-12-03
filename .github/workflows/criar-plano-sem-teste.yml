@@ -1,0 +1,19 @@
+# Cria (uma vez) o plano "Mastigô mensal (sem teste)" no Mercado Pago, para quem já usou o teste de 7 dias.
+# Só roda quando alguém aciona à mão. Este arquivo vem de pipoca-pro/scripts/site-github; não edite aqui.
+name: Criar plano sem teste
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  criar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Criar plano no Mercado Pago
+        env:
+          MP_ACCESS_TOKEN: ${{ secrets.MP_ACCESS_TOKEN }}
+        run: node .github/criar-plano-sem-teste.mjs
