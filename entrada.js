@@ -1,9 +1,9 @@
 // Página de entrada: animação da escada do comer, cadastro do teste e envio ao Mercado Pago.
-import { SITE } from './config-site.js?v=c6cfca7';
-import { iconeAlimento } from './alimentos-icones.js?v=c6cfca7';
-import { normalizarTelefone, formatarTelefone } from './whatsapp.js?v=c6cfca7';
-import { novaConta, salvarConta, lerConta, moedaBR } from './assinatura.js?v=c6cfca7';
-import { cadastrar, entrar as entrarNuvem, enviar } from './nuvem.js?v=c6cfca7';
+import { SITE } from './config-site.js?v=f957eeb';
+import { iconeAlimento } from './alimentos-icones.js?v=f957eeb';
+import { normalizarTelefone, formatarTelefone } from './whatsapp.js?v=f957eeb';
+import { novaConta, salvarConta, lerConta, moedaBR, linkAssinatura, usouTeste, jaUsouTeste } from './assinatura.js?v=f957eeb';
+import { cadastrar, entrar as entrarNuvem, enviar } from './nuvem.js?v=f957eeb';
 
 const $ = s => document.querySelector(s);
 const DIA = 86400000;
@@ -31,14 +31,14 @@ $('#empresa').textContent = [e.nome, e.documento, e.endereco, e.email, e.whatsap
 const conta = lerConta(), pendente = conta?.status === 'aguardando-cartao' && SITE.checkoutUrl;
 if (conta) {
   const a = document.querySelector('.topo-links .botao');
-  if (pendente) { a.textContent = 'Cadastrar o cartão'; a.href = SITE.checkoutUrl; }
+  if (pendente) { a.textContent = 'Cadastrar o cartão'; a.href = linkAssinatura(conta); }
   else { a.textContent = 'Abrir o sistema'; a.href = './sistema.html'; }
 }
 // Veio do "Entrar" sem ter assinado: explica o caminho em cima do formulário
 if (new URLSearchParams(location.search).has('entrar')) {
   const av = $('#aviso-entrar');
   av.innerHTML = pendente
-    ? `<b>Falta só o cartão.</b> Seu cadastro está feito; para entrar, conclua a assinatura no Mercado Pago (os ${SITE.diasTeste} primeiros dias são grátis). <a href="${SITE.checkoutUrl}">Cadastrar o cartão</a>`
+    ? `<b>Falta só o cartão.</b> Seu cadastro está feito; para entrar, conclua a assinatura no Mercado Pago (${usouTeste(conta) ? `como você já usou o teste grátis, a cobrança de ${moedaBR(SITE.preco)} é feita na hora` : `os ${SITE.diasTeste} primeiros dias são grátis`}). <a href="${linkAssinatura(conta)}">Cadastrar o cartão</a>`
     : `<b>Para entrar no Mastigô, faça seu cadastro.</b> Preencha os dados abaixo e cadastre o cartão no Mercado Pago: os ${SITE.diasTeste} primeiros dias são grátis.`;
   av.hidden = false;
   history.replaceState(null, '', location.pathname + location.hash);
@@ -105,8 +105,18 @@ form.addEventListener('submit', async ev => {
   conta.nuvem = nuvem; salvarConta(conta);
   if (nuvem === 'ok') { try { const local = JSON.parse(localStorage.getItem('pipoca-demo-v1') || 'null'); if (local) await enviar({ ...local, __conta: conta }); } catch { /* sobe na primeira abertura do sistema */ } }
   if (SITE.checkoutUrl) {
-    $('#c-enviar').textContent = 'Abrindo o Mercado Pago…';
-    location.href = SITE.checkoutUrl;
+    // Já começou um teste antes (mesmo e-mail ou mesmo nome completo): sem novo teste, cobrança na hora
+    if (!conta.usouTeste && SITE.checkoutSemTesteUrl) {
+      let lista = null;
+      try { const r = await fetch('./assinantes.json', { cache: 'no-store' }); if (r.ok) lista = await r.json(); } catch { /* sem lista: segue com o teste */ }
+      if (await jaUsouTeste(email, nome, lista)) {
+        conta.usouTeste = true; conta.fimTeste = conta.inicioTeste; salvarConta(conta);
+        $('#c-enviar').textContent = `Você já usou o teste grátis: ${moedaBR(SITE.preco)} serão cobrados na hora. Abrindo o Mercado Pago…`;
+        await new Promise(r => setTimeout(r, 2500));
+      }
+    }
+    if (!conta.usouTeste) $('#c-enviar').textContent = 'Abrindo o Mercado Pago…';
+    location.href = linkAssinatura(conta);
   } else {
     location.href = './sistema.html?assinatura=teste';
   }

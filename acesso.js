@@ -1,9 +1,9 @@
 // Tela do acesso master do pré-lançamento (ver acesso-guarda.js).
-import { derivarChave, sha256 } from './acesso-chave.js?v=c6cfca7';
-import { iconeAlimento } from './alimentos-icones.js?v=c6cfca7';
-import { SITE } from './config-site.js?v=c6cfca7';
-import { verificarAssinatura, salvarConta, moedaBR } from './assinatura.js?v=c6cfca7';
-import { entrarComoDona, entrar as entrarNuvem, baixar, aplicarNoAparelho, enviar, pedirNovaSenha, sessaoLocal } from './nuvem.js?v=c6cfca7';
+import { derivarChave, sha256 } from './acesso-chave.js?v=f957eeb';
+import { iconeAlimento } from './alimentos-icones.js?v=f957eeb';
+import { SITE } from './config-site.js?v=f957eeb';
+import { verificarAssinatura, salvarConta, moedaBR, linkAssinatura, usouTeste } from './assinatura.js?v=f957eeb';
+import { entrarComoDona, entrar as entrarNuvem, baixar, aplicarNoAparelho, enviar, pedirNovaSenha, sessaoLocal } from './nuvem.js?v=f957eeb';
 
 const $ = s => document.querySelector(s);
 const A = window.MASTIGO_ACESSO || { ativo: false };
@@ -21,17 +21,17 @@ try { conta = JSON.parse(localStorage.getItem('mastigo-conta') || 'null'); } cat
 if (conta) {
   const box = $('#clientes'), nome = String(conta.nome || '').split(' ')[0];
   const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const MSG = { cancelada: 'Sua assinatura do Mastigô foi cancelada no Mercado Pago.', 'cancelada-no-teste': 'Sua assinatura foi cancelada durante o teste grátis.', pausada: 'Sua assinatura está pausada no Mercado Pago.', recusada: 'O cartão recusou a cobrança da sua assinatura do Mastigô.' };
+  const MSG = { cancelada: 'Sua assinatura do Mastigô foi cancelada no Mercado Pago.', 'cancelada-no-teste': 'Sua assinatura foi cancelada durante o teste grátis.', pausada: 'Sua assinatura está pausada no Mercado Pago.', 'teste-repetido': 'Você já usou o teste grátis do Mastigô.', recusada: 'O cartão recusou a cobrança da sua assinatura do Mastigô.' };
   box.innerHTML = conta.status === 'bloqueada' && conta.situacaoMp === 'nao-encontrada'
     ? `<b>Não encontramos sua assinatura${nome ? `, ${esc(nome)}` : ''}.</b><p>Procuramos no Mercado Pago pelo e-mail <b>${esc(conta.email || '')}</b>. Se você assinou com outro e-mail, informe abaixo.</p>
 <form id="email-mp" class="email-mp"><label for="em-mp">E-mail da sua conta do Mercado Pago</label><input id="em-mp" type="email" required autocomplete="email" value="${esc(conta.emailMp || '')}"><button class="botao botao-roxo" type="submit">Conferir e entrar</button><p id="em-erro" class="erro" role="alert"></p></form>
 <p>Ainda não assinou? <a href="${esc(SITE.checkoutUrl)}">Assinar no Mercado Pago</a> (os ${SITE.diasTeste} primeiros dias são grátis).</p>`
     : conta.status === 'bloqueada' && conta.situacaoMp === 'recusada'
-    ? `<b>Acesso suspenso: o cartão recusou a cobrança${nome ? `, ${esc(nome)}` : ''}.</b><p>O período de teste grátis já terminou. Para continuar usando o Mastigô, cadastre um novo cartão para o débito de ${moedaBR(SITE.preco)} por mês na sua assinatura do Mercado Pago. O acesso volta assim que a cobrança for aprovada, e seus dados continuam guardados.</p><a class="botao botao-roxo" href="${esc(SITE.trocarCartaoUrl)}">Cadastrar novo cartão no Mercado Pago</a><p>Dúvidas: <a href="mailto:${esc(SITE.empresa.email)}">${esc(SITE.empresa.email)}</a></p>`
+    ? `<b>Acesso suspenso: o cartão recusou a cobrança${nome ? `, ${esc(nome)}` : ''}.</b><p>O período de teste grátis já terminou. Para continuar usando o Mastigô, cadastre um novo cartão para o débito de ${moedaBR(SITE.preco)} por mês. Seus dados continuam guardados.</p><a class="botao botao-roxo" href="${esc(SITE.checkoutSemTesteUrl || SITE.trocarCartaoUrl)}">Assinar com outro cartão</a><p class="miuda">Com o novo cartão, ${moedaBR(SITE.preco)} são cobrados na hora e o acesso volta assim que o Mercado Pago aprovar.</p><p>Dúvidas: <a href="mailto:${esc(SITE.empresa.email)}">${esc(SITE.empresa.email)}</a></p>`
     : conta.status === 'bloqueada'
-    ? `<b>${esc(MSG[conta.situacaoMp] || 'Sua assinatura não está ativa.')}</b><p>Seus dados continuam guardados. Para voltar a usar, assine de novo (o teste grátis vale só para a primeira assinatura).</p><a class="botao botao-roxo" href="${esc(SITE.checkoutSemTesteUrl || SITE.checkoutUrl)}">Assinar novamente</a><p>Dúvidas: <a href="mailto:${esc(SITE.empresa.email)}">${esc(SITE.empresa.email)}</a></p>`
+    ? `<b>${esc(MSG[conta.situacaoMp] || 'Sua assinatura não está ativa.')}</b><p>Seus dados continuam guardados. Para voltar a usar, assine de novo: o teste grátis vale só para a primeira assinatura, então ${moedaBR(SITE.preco)} são cobrados na hora.</p><a class="botao botao-roxo" href="${esc(SITE.checkoutSemTesteUrl || SITE.checkoutUrl)}">Assinar com cobrança imediata</a><p>Dúvidas: <a href="mailto:${esc(SITE.empresa.email)}">${esc(SITE.empresa.email)}</a></p>`
     : conta.status === 'aguardando-cartao' && SITE.checkoutUrl
-    ? `<b>Falta só o cartão${nome ? `, ${esc(nome)}` : ''}.</b><p>Seu cadastro está feito. Para entrar, conclua a assinatura no Mercado Pago (os ${SITE.diasTeste} primeiros dias são grátis).</p><a class="botao botao-roxo" href="${esc(SITE.checkoutUrl)}">Cadastrar o cartão</a>`
+    ? `<b>Falta só o cartão${nome ? `, ${esc(nome)}` : ''}.</b><p>Seu cadastro está feito. Para entrar, conclua a assinatura no Mercado Pago (${usouTeste(conta) ? `como você já usou o teste grátis, ${moedaBR(SITE.preco)} são cobrados na hora` : `os ${SITE.diasTeste} primeiros dias são grátis`}).</p><a class="botao botao-roxo" href="${esc(linkAssinatura(conta))}">Cadastrar o cartão</a>`
     : `<b>Olá${nome ? `, ${esc(nome)}` : ''}!</b><p>Seu cadastro está completo neste aparelho.</p><a class="botao botao-roxo" href="./sistema.html">Abrir o sistema</a>`;
   box.hidden = false;
   $('#cadastro-link').hidden = true;

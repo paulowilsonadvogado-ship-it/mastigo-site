@@ -7,8 +7,9 @@
 export const SITE = {
   checkoutUrl: 'https://mpago.la/1S5ZiAy',
   // Plano sem teste grátis (código MASTIGO-MENSAL-SEM-TESTE) para quem volta depois de cancelar ou de ter o
-  // cartão recusado: o teste de 7 dias é só na primeira assinatura. Vazio = o botão leva à troca de cartão.
-  checkoutSemTesteUrl: '',
+  // cartão recusado: o teste de 7 dias é só na primeira assinatura; aqui a cobrança é feita na hora.
+  // Criado em 03/12/2026 pela integração (Actions › "Criar plano sem teste").
+  checkoutSemTesteUrl: 'https://www.mercadopago.com.br/subscriptions/checkout?preapproval_plan_id=a0986ce7b5de4476b28313f7fda3d3b1',
   // Onde a assinante troca o cartão da assinatura que já existe (sem novo teste)
   trocarCartaoUrl: 'https://www.mercadopago.com.br/subscriptions',
   preco: 89.90,

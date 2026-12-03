@@ -1,18 +1,18 @@
 // Agrega os módulos de consultório de nutrição ao app principal.
-import { createFinanceiro, financeiroInicial } from './financeiro.js?v=c6cfca7';
-import * as nuvem from './nuvem.js?v=c6cfca7';
-import { createAnamnese } from './anamnese.js?v=c6cfca7';
-import { createPlano } from './plano.js?v=c6cfca7';
-import { createPrescricao } from './prescricao.js?v=c6cfca7';
-import { createPortal } from './portal.js?v=c6cfca7';
-import { createBiblioteca } from './biblioteca.js?v=c6cfca7';
-import { createTrilha, trilhaDemo } from './trilha.js?v=c6cfca7';
-import { createVendas } from './vendas.js?v=c6cfca7';
-import { createCopia } from './copia.js?v=c6cfca7';
-import { perfilPadrao, lerImagem, uid } from './util-nutri.js?v=c6cfca7';
-import { SITE } from './config-site.js?v=c6cfca7';
-import { lerConta, salvarConta, situacao, diasRestantes, dataBR, moedaBR, verificarAssinatura } from './assinatura.js?v=c6cfca7';
-import { formatarTelefone } from './whatsapp.js?v=c6cfca7';
+import { createFinanceiro, financeiroInicial } from './financeiro.js?v=f957eeb';
+import * as nuvem from './nuvem.js?v=f957eeb';
+import { createAnamnese } from './anamnese.js?v=f957eeb';
+import { createPlano } from './plano.js?v=f957eeb';
+import { createPrescricao } from './prescricao.js?v=f957eeb';
+import { createPortal } from './portal.js?v=f957eeb';
+import { createBiblioteca } from './biblioteca.js?v=f957eeb';
+import { createTrilha, trilhaDemo } from './trilha.js?v=f957eeb';
+import { createVendas } from './vendas.js?v=f957eeb';
+import { createCopia } from './copia.js?v=f957eeb';
+import { perfilPadrao, lerImagem, uid } from './util-nutri.js?v=f957eeb';
+import { SITE } from './config-site.js?v=f957eeb';
+import { lerConta, salvarConta, situacao, diasRestantes, dataBR, moedaBR, verificarAssinatura, linkAssinatura } from './assinatura.js?v=f957eeb';
+import { formatarTelefone } from './whatsapp.js?v=f957eeb';
 
 export const paginasOcultas = { entrar: 'Área da família' };
 
@@ -83,7 +83,7 @@ export function createModulos(ctx) {
     const c = lerConta(), st = situacao(c), e = ctx.esc;
     if (window.MASTIGO_ACESSO?.valido?.()) return `<button class="badge selo-ativa" data-page="vendas" title="Vendas do Mastigô"><span class="dot"></span>Acesso master</button>`;
     if (st === 'sem-conta') return `<a class="badge" href="./index.html#comecar" title="Começar o teste grátis de ${SITE.diasTeste} dias"><span class="dot"></span>Demonstração</a>`;
-    if (st === 'aguardando-cartao') return `<a class="badge selo-pendente" href="${e(SITE.checkoutUrl)}"><span class="dot"></span>Cadastrar cartão</a>`;
+    if (st === 'aguardando-cartao') return `<a class="badge selo-pendente" href="${e(linkAssinatura(c))}"><span class="dot"></span>Cadastrar cartão</a>`;
     if (st === 'teste') { const d = diasRestantes(c); return `<button class="badge selo-teste" data-page="settings" title="Ver a assinatura"><span class="dot"></span>Teste grátis · ${d === 1 ? 'último dia' : `faltam ${d} dias`}</button>`; }
     return `<button class="badge selo-ativa" data-page="settings"><span class="dot"></span>Assinatura mensal</button>`;
   }
@@ -97,7 +97,7 @@ export function createModulos(ctx) {
     const cancelar = SITE.checkoutUrl
       ? `<p class="helper">Para trocar o cartão ou cancelar, entre no Mercado Pago (aplicativo ou site), menu <b>Assinaturas</b>. Cancelando até ${dataBR(ultimoDiaTeste(c))}, nada é cobrado.</p>`
       : `<p class="helper">Fase de lançamento: o cadastro do cartão ainda não está ativo, então nada será cobrado sem você antes cadastrar o cartão no Mercado Pago.</p>`;
-    return `<section class="card cartao-assinatura"><h2>Sua assinatura</h2><p>${situacaoTxt}</p><dl class="assinatura-dados">${linhas.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>${st === 'aguardando-cartao' ? `<a class="button primary" href="${e(SITE.checkoutUrl)}">Cadastrar o cartão no Mercado Pago</a>` : ''}${cancelar}</section>`;
+    return `<section class="card cartao-assinatura"><h2>Sua assinatura</h2><p>${situacaoTxt}</p><dl class="assinatura-dados">${linhas.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>${st === 'aguardando-cartao' ? `<a class="button primary" href="${e(linkAssinatura(c))}">Cadastrar o cartão no Mercado Pago</a>` : ''}${cancelar}</section>`;
   }
   // Pré-lançamento: quem entrou com o acesso master pode sair por aqui (ver acesso-guarda.js)
   function cartaoAcessoMaster() {
