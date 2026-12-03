@@ -4,5 +4,9 @@
  "contas": {},
  "semEmail": 0,
  "recusadasSemEmail": 1,
- "atualizadoEm": "2026-12-02T17:07:33.136Z"
+ "repetidasSemEmail": 0,
+ "jaTestaram": [
+  "e3e690f84fa048c73ce3"
+ ],
+ "atualizadoEm": "2026-12-03T03:33:57.160Z"
 }
