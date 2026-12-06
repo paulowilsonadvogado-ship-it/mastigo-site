@@ -126,7 +126,30 @@ if (SUPA_SECRET) {
     summarized: { charged_quantity: a.summarized?.charged_quantity || 0, charged_amount: a.summarized?.charged_amount || 0 },
     auto_recurring: { start_date: a.auto_recurring?.start_date }
   });
-  const dados = { plano: plano?.reason || 'Mastigô mensal', em: new Date().toISOString(), lista: lista.map(enxuta) };
+  // Cadastros do site (contas criadas na página de entrada), inclusive de quem não concluiu a assinatura.
+  // Só nome, e-mail, WhatsApp e datas; nada de pacientes. Nos registros aparece só a contagem.
+  async function cadastrosDoSite() {
+    const h = { apikey: SUPA_SECRET };
+    const contas = [];
+    for (let pagina = 1; pagina <= 50; pagina++) {
+      const r = await fetch(`${SUPA_URL}/auth/v1/admin/users?page=${pagina}&per_page=200`, { headers: h });
+      if (!r.ok) { console.log(`Supabase não listou as contas (${r.status}).`); return null; }
+      const j = await r.json(); const us = Array.isArray(j) ? j : (j.users || []);
+      contas.push(...us); if (us.length < 200) break;
+    }
+    const tabela = async q => { try { const r = await fetch(`${SUPA_URL}/rest/v1/${q}`, { headers: h }); return r.ok ? await r.json() : []; } catch { return []; } };
+    const donos = new Set((await tabela('donos?select=user_id')).map(d => d.user_id));
+    const cad = Object.fromEntries((await tabela('cadastros?select=user_id,nome,whatsapp')).map(c => [c.user_id, c]));
+    const est = Object.fromEntries((await tabela('estados?select=user_id,atualizado_em,whatsapp:dados->__conta->>whatsapp,nome:dados->__conta->>nome')).map(e => [e.user_id, e]));
+    return contas
+      .filter(u => u.email && !/^dona-.*@xn--mastig-nxa\.com$/i.test(u.email) && !donos.has(u.id))
+      .map(u => ({ user_id: u.id, email: u.email, nome: cad[u.id]?.nome || u.user_metadata?.nome || est[u.id]?.nome || '',
+        whatsapp: cad[u.id]?.whatsapp || est[u.id]?.whatsapp || '', criado_em: u.created_at, ultimo_acesso: u.last_sign_in_at || null, salvo_em: est[u.id]?.atualizado_em || null }))
+      .sort((a, b) => String(b.criado_em).localeCompare(String(a.criado_em)));
+  }
+  const cadastros = await cadastrosDoSite().catch(e => { console.log(`Cadastros do site não lidos: ${e.message}`); return null; });
+  if (cadastros) console.log(`Cadastros do site: ${cadastros.length}.`);
+  const dados = { plano: plano?.reason || 'Mastigô mensal', em: new Date().toISOString(), lista: lista.map(enxuta), ...(cadastros ? { cadastros } : {}) };
   const r = await fetch(`${SUPA_URL}/rest/v1/relatorio_vendas?on_conflict=id`, {
     method: 'POST',
     headers: { apikey: SUPA_SECRET, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' },

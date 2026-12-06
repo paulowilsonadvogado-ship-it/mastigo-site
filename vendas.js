@@ -3,10 +3,10 @@
 // que tem o token em segredo, grava o relatório no Supabase (tabela relatorio_vendas). Aqui a dona entra
 // com a conta dela na nuvem e lê; só contas marcadas em public.donos conseguem ler
 // (database/supabase_002_vendas.sql). Nenhum token é pedido nem guardado no navegador.
-import { SITE } from './config-site.js?v=a738f06';
-import { moedaBR } from './assinatura.js?v=a738f06';
-import { baixarCSV } from './util-nutri.js?v=a738f06';
-import * as nuvem from './nuvem.js?v=a738f06';
+import { SITE } from './config-site.js?v=f9d868e';
+import { moedaBR } from './assinatura.js?v=f9d868e';
+import { baixarCSV } from './util-nutri.js?v=f9d868e';
+import * as nuvem from './nuvem.js?v=f9d868e';
 
 const CHAVE_TOKEN = 'mastigo-mp-token'; // token antigo, só para apagar de navegadores que o guardaram
 const MP = {
@@ -88,11 +88,11 @@ export function createVendas(ctx) {
       const [rel, donos] = await Promise.all([nuvem.lerTabela('relatorio_vendas', 'select=dados,atualizado_em&id=eq.1', nuvem.SESSAO_DONA), nuvem.lerTabela('donos', 'select=user_id', nuvem.SESSAO_DONA)]);
       semDono = !donos?.length;
       const linha = rel?.[0];
-      dados = linha ? { lista: linha.dados.lista || [], plano: linha.dados.plano || 'Mastigô mensal', em: new Date(linha.dados.em || linha.atualizado_em) } : null;
+      dados = linha ? { lista: linha.dados.lista || [], cadastros: linha.dados.cadastros || null, plano: linha.dados.plano || 'Mastigô mensal', em: new Date(linha.dados.em || linha.atualizado_em) } : null;
       cadastros = null; erroCadastros = '';
       if (!semDono) {
         try { cadastros = await nuvem.chamar('cadastros_resumo', {}, nuvem.SESSAO_DONA) || []; }
-        catch (e) { erroCadastros = /cadastros_resumo|function|404|PGRST/i.test(`${e.message} ${e.codigo} ${e.status}`) ? 'A lista de cadastros ainda não foi ativada no servidor (falta rodar database/supabase_003_cadastros.sql no Supabase).' : (e.message || 'Não foi possível buscar os cadastros.'); }
+        catch (e) { if (dados?.cadastros) cadastros = dados.cadastros; else erroCadastros = /cadastros_resumo|function|404|PGRST/i.test(`${e.message} ${e.codigo} ${e.status}`) ? 'A lista de cadastros aparece aqui na próxima conferência automática (algumas vezes por dia). Clique em Atualizar mais tarde.' : (e.message || 'Não foi possível buscar os cadastros.'); }
       }
       if (!semDono && !linha) erro = 'O relatório ainda não chegou. Ele é montado pela conferência automática do Mercado Pago (algumas vezes por dia); volte mais tarde.';
     } catch (e) { erro = e.message || 'Não foi possível buscar o relatório.'; }
@@ -116,7 +116,7 @@ ${cartao('Assinaram', c.assinaram, c.taxa == null ? '' : `${c.taxa}% dos cadastr
 ${cartao('Não concluíram', pend.length, 'cadastraram e não passaram do Mercado Pago', SITUACOES.pendente.cor)}
 </div>
 ${c.total ? `<h3 class="vd-sub">Todos os cadastros (${c.total})</h3><div class="vd-tabela-rolagem"><table class="vd-tabela"><thead><tr><th>Nome</th><th>E-mail</th><th>WhatsApp</th><th>Cadastrou em</th><th>Situação</th><th>Crianças</th><th>Contato</th></tr></thead><tbody>
-${c.linhas.map(l => { const sit = SITUACOES[l.assinatura || 'pendente']; const wa = linkWhatsApp(l.whatsapp, l.assinatura ? '' : MSG_LEAD(l.nome)); return `<tr><td>${esc(l.nome || '–')}</td><td>${esc(l.email || '–')}</td><td>${esc(l.whatsapp || '–')}</td><td>${dataBR(l.criado_em)}</td><td><span class="vd-sit" style="--cor:${sit.cor}">${l.assinatura ? sit.nome : 'Não concluiu a assinatura'}</span></td><td>${Number(l.criancas) || 0}</td><td>${wa ? `<a class="button small" href="${esc(wa)}" target="_blank" rel="noopener">WhatsApp</a>` : ''} ${l.email ? `<a class="text-button" href="mailto:${esc(l.email)}">E-mail</a>` : ''}</td></tr>`; }).join('')}
+${c.linhas.map(l => { const sit = SITUACOES[l.assinatura || 'pendente']; const wa = linkWhatsApp(l.whatsapp, l.assinatura ? '' : MSG_LEAD(l.nome)); return `<tr><td>${esc(l.nome || '–')}</td><td>${esc(l.email || '–')}</td><td>${esc(l.whatsapp || '–')}</td><td>${dataBR(l.criado_em)}</td><td><span class="vd-sit" style="--cor:${sit.cor}">${l.assinatura ? sit.nome : 'Não concluiu a assinatura'}</span></td><td>${l.criancas == null ? '–' : Number(l.criancas) || 0}</td><td>${wa ? `<a class="button small" href="${esc(wa)}" target="_blank" rel="noopener">WhatsApp</a>` : ''} ${l.email ? `<a class="text-button" href="mailto:${esc(l.email)}">E-mail</a>` : ''}</td></tr>`; }).join('')}
 </tbody></table></div>` : '<div class="empty">Nenhum cadastro ainda.</div>'}
 <p class="helper">Para quem não concluiu, o WhatsApp abre com uma mensagem pronta, que você pode mudar antes de enviar. Use estes contatos só para falar do Mastigô com quem se cadastrou (Política de Privacidade).</p>
 </section>`;
@@ -186,7 +186,7 @@ ${nuvem.sessaoLocal(nuvem.SESSAO_DONA) ? relatorio() : conectar()}
       if (d.action === 'vd-csv-cad' && cadastros) {
         const todos = cruzarCadastros(cadastros, dados?.lista || []).linhas;
         baixarCSV(`mastigo-cadastros-${new Date().toLocaleDateString('sv-SE')}.csv`, [['Nome', 'E-mail', 'WhatsApp', 'Cadastrou em', 'Situação', 'Último acesso', 'Crianças'],
-          ...todos.map(l => [l.nome || '', l.email || '', l.whatsapp || '', dataBR(l.criado_em), l.assinatura ? SITUACOES[l.assinatura].nome : 'Não concluiu a assinatura', dataBR(l.ultimo_acesso), Number(l.criancas) || 0])]);
+          ...todos.map(l => [l.nome || '', l.email || '', l.whatsapp || '', dataBR(l.criado_em), l.assinatura ? SITUACOES[l.assinatura].nome : 'Não concluiu a assinatura', dataBR(l.ultimo_acesso), l.criancas == null ? '' : Number(l.criancas) || 0])]);
         return true;
       }
       if (d.action === 'vd-csv' && dados) {

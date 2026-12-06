@@ -1,9 +1,9 @@
 // Página de entrada: animação da escada do comer, cadastro do teste e envio ao Mercado Pago.
-import { SITE } from './config-site.js?v=a738f06';
-import { iconeAlimento } from './alimentos-icones.js?v=a738f06';
-import { normalizarTelefone, formatarTelefone } from './whatsapp.js?v=a738f06';
-import { novaConta, salvarConta, lerConta, moedaBR, linkAssinatura, usouTeste, jaUsouTeste } from './assinatura.js?v=a738f06';
-import { cadastrar, entrar as entrarNuvem, enviar, registrarCadastro } from './nuvem.js?v=a738f06';
+import { SITE } from './config-site.js?v=f9d868e';
+import { iconeAlimento } from './alimentos-icones.js?v=f9d868e';
+import { normalizarTelefone, formatarTelefone } from './whatsapp.js?v=f9d868e';
+import { novaConta, salvarConta, lerConta, moedaBR, linkAssinatura, usouTeste, jaUsouTeste } from './assinatura.js?v=f9d868e';
+import { cadastrar, entrar as entrarNuvem, enviar, registrarCadastro } from './nuvem.js?v=f9d868e';
 
 const $ = s => document.querySelector(s);
 const DIA = 86400000;
