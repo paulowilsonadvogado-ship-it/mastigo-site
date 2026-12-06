@@ -1,10 +1,10 @@
 // Tabelas de composição usadas no Plano alimentar e na Biblioteca: TACO, IBGE (POF 2008-2009) e USDA,
 // mais a Tabela de Medidas Referidas do IBGE (medidas caseiras em gramas).
 // A TBCA (USP) não entra: a licença dela (CC BY-NC-ND 4.0) proíbe uso comercial sem autorização da USP/FoRC.
-import { tacoDados, tacoCategorias, tacoCampos, tacoFonte } from './taco.js?v=f9d868e';
-import { ibgeDados, ibgeCategorias, ibgeFonte } from './ibge.js?v=f9d868e';
-import { usdaDados, usdaCategorias, usdaFonte } from './usda.js?v=f9d868e';
-import { medidasIbge, medidasNomes, medidasFonte } from './medidas-ibge.js?v=f9d868e';
+import { tacoDados, tacoCategorias, tacoCampos, tacoFonte } from './taco.js?v=e014edb';
+import { ibgeDados, ibgeCategorias, ibgeFonte } from './ibge.js?v=e014edb';
+import { usdaDados, usdaCategorias, usdaFonte } from './usda.js?v=e014edb';
+import { medidasIbge, medidasNomes, medidasFonte } from './medidas-ibge.js?v=e014edb';
 
 export const CAMPOS = tacoCampos; // kcal, ptn, lip, cho, fibra, ca, fe, zn, na, k, vitA, vitC, mg
 const nutrientes = (r, ini) => Object.fromEntries(CAMPOS.map((c, i) => [c, r[ini + i]]));

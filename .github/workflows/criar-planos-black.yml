@@ -1,0 +1,19 @@
+# Cria (uma vez) os planos da promoção Black (R$ 69,90 por 12 meses) no Mercado Pago: com e sem teste grátis.
+# Só roda quando alguém aciona à mão. Este arquivo vem de pipoca-pro/scripts/site-github; não edite aqui.
+name: Criar planos da promoção Black
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  criar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Criar plano no Mercado Pago
+        env:
+          MP_ACCESS_TOKEN: ${{ secrets.MP_ACCESS_TOKEN }}
+        run: node .github/criar-planos-black.mjs

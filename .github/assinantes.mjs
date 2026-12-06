@@ -46,7 +46,7 @@ function situacao(a, agora = Date.now()) {
     // O Mercado Pago conta a tentativa recusada em charged_quantity: a recusa vem antes de "pagante"
     if (ultima(a)?.status === 'rejected') return 'recusada';
     if (aprovadas(a) > 0 || Number(a?.summarized?.charged_amount) > 0) return 'pagante';
-    if (planoSemTeste && a.preapproval_plan_id === planoSemTeste.id) return 'cobranca-pendente';
+    if (idsSemTeste.has(a.preapproval_plan_id)) return 'cobranca-pendente';
     // Assinou de novo no plano com teste depois de já ter tido uma assinatura (mesmo pagador no Mercado Pago):
     // não ganha outro teste; o site bloqueia e oferece o plano sem teste, que cobra na hora.
     if (a.payer_id && todasDoPagador(a).some(o => o.id !== a.id && o.status !== 'pending' && String(o.date_created) < String(a.date_created))) return 'teste-repetido';
@@ -67,7 +67,10 @@ for (const st of ['']) { // uma consulta só: a busca já traz os planos em toda
 console.log(`Planos na conta: ${planos.length} · ${planos.map(p => `"${p.reason}" (${p.status}${p.external_reference ? ', ' + p.external_reference : ''})`).join(' | ') || 'nenhum'}`);
 const plano = planos.find(p => p.external_reference === 'MASTIGO-MENSAL') || planos.find(p => /mastig/i.test(p.reason || ''));
 const planoSemTeste = planos.find(p => p.external_reference === 'MASTIGO-MENSAL-SEM-TESTE');
-const idsPlanos = new Set([plano?.id, planoSemTeste?.id].filter(Boolean));
+// Todos os planos do Mastigô (mensal, sem teste e promoções como MASTIGO-BLACK); "sem teste" cobram na hora
+const planosMastigo = planos.filter(p => /^MASTIGO-/.test(p.external_reference || ''));
+const idsSemTeste = new Set(planosMastigo.filter(p => /SEM-TESTE$/.test(p.external_reference)).map(p => p.id));
+const idsPlanos = new Set([plano?.id, ...planosMastigo.map(p => p.id)].filter(Boolean));
 const todas = [];
 for (let offset = 0; offset < 5000; offset += 100) {
   const pg = await api(`/preapproval/search?limit=100&offset=${offset}`);
