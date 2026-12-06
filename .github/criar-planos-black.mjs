@@ -26,7 +26,7 @@ async function garantir(ref, reason, comTeste) {
   console.log(`${ref} criado.`); return j;
 }
 const black = await garantir('MASTIGO-BLACK', 'Mastigô Black: R$ 69,90 por mês nos 12 primeiros meses', true);
-const blackSem = await garantir('MASTIGO-BLACK-SEM-TESTE', 'Mastigô Black (sem teste): R$ 69,90 por mês nos 12 primeiros meses', false);
+const blackSem = await garantir('MASTIGO-BLACK-SEM-TESTE', 'Mastigô Black sem teste: R$ 69,90/mês por 12 meses', false);
 for (const p of [black, blackSem]) console.log(`${p.external_reference} · R$ ${p.auto_recurring?.transaction_amount} · teste ${JSON.stringify(p.auto_recurring?.free_trial || null)} · retorno ${p.back_url}`);
 console.log(`LINK_BLACK=${black.init_point}`);
 console.log(`LINK_BLACK_SEM_TESTE=${blackSem.init_point}`);
