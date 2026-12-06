@@ -1,9 +1,9 @@
 // Tela do acesso master do pré-lançamento (ver acesso-guarda.js).
-import { derivarChave, sha256 } from './acesso-chave.js?v=f957eeb';
-import { iconeAlimento } from './alimentos-icones.js?v=f957eeb';
-import { SITE } from './config-site.js?v=f957eeb';
-import { verificarAssinatura, salvarConta, moedaBR, linkAssinatura, usouTeste } from './assinatura.js?v=f957eeb';
-import { entrarComoDona, entrar as entrarNuvem, baixar, aplicarNoAparelho, enviar, pedirNovaSenha, sessaoLocal } from './nuvem.js?v=f957eeb';
+import { derivarChave, sha256 } from './acesso-chave.js?v=f33082c';
+import { iconeAlimento } from './alimentos-icones.js?v=f33082c';
+import { SITE } from './config-site.js?v=f33082c';
+import { verificarAssinatura, salvarConta, moedaBR, linkAssinatura, usouTeste } from './assinatura.js?v=f33082c';
+import { entrarComoDona, entrar as entrarNuvem, baixar, aplicarNoAparelho, enviar, pedirNovaSenha, sessaoLocal } from './nuvem.js?v=f33082c';
 
 const $ = s => document.querySelector(s);
 const A = window.MASTIGO_ACESSO || { ativo: false };

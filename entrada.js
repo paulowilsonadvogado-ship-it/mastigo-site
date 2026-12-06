@@ -1,9 +1,9 @@
 // Página de entrada: animação da escada do comer, cadastro do teste e envio ao Mercado Pago.
-import { SITE } from './config-site.js?v=f957eeb';
-import { iconeAlimento } from './alimentos-icones.js?v=f957eeb';
-import { normalizarTelefone, formatarTelefone } from './whatsapp.js?v=f957eeb';
-import { novaConta, salvarConta, lerConta, moedaBR, linkAssinatura, usouTeste, jaUsouTeste } from './assinatura.js?v=f957eeb';
-import { cadastrar, entrar as entrarNuvem, enviar } from './nuvem.js?v=f957eeb';
+import { SITE } from './config-site.js?v=f33082c';
+import { iconeAlimento } from './alimentos-icones.js?v=f33082c';
+import { normalizarTelefone, formatarTelefone } from './whatsapp.js?v=f33082c';
+import { novaConta, salvarConta, lerConta, moedaBR, linkAssinatura, usouTeste, jaUsouTeste } from './assinatura.js?v=f33082c';
+import { cadastrar, entrar as entrarNuvem, enviar, registrarCadastro } from './nuvem.js?v=f33082c';
 
 const $ = s => document.querySelector(s);
 const DIA = 86400000;
@@ -103,6 +103,7 @@ form.addEventListener('submit', async ev => {
   }
   const conta = salvarConta(novaConta({ nome, email, whatsapp: tel, crn: String(v.crn || '').trim(), aceiteEm: new Date().toISOString(), termosVersao: '2026-11-18', aceiteTexto: [...document.querySelectorAll('#condicoes li')].map(li => li.textContent.trim()) }));
   conta.nuvem = nuvem; salvarConta(conta);
+  if (nuvem === 'ok') { try { await registrarCadastro({ nome, email, whatsapp: tel, crn: conta.crn, origem: new URLSearchParams(location.search).get('utm_source') || document.referrer.replace(/^https?:\/\/([^/]+).*$/, '$1') || 'direto' }); } catch { /* não impede o cadastro */ } }
   if (nuvem === 'ok') { try { const local = JSON.parse(localStorage.getItem('pipoca-demo-v1') || 'null'); if (local) await enviar({ ...local, __conta: conta }); } catch { /* sobe na primeira abertura do sistema */ } }
   if (SITE.checkoutUrl) {
     // Já começou um teste antes (mesmo e-mail ou mesmo nome completo): sem novo teste, cobrança na hora

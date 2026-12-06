@@ -486,6 +486,8 @@ button.badge{cursor:pointer;font-family:inherit}
 .vd-tabela-rolagem{overflow-x:auto;border:1px solid #ece3ff;border-radius:14px}
 .vd-tabela{width:100%;border-collapse:collapse;font-size:12.5px;min-width:640px}
 .vd-tabela th{text-align:left;font-size:11px;color:#5d4f78;background:#faf7ff;padding:10px 12px;border-bottom:1px solid #ece3ff}
+.vd-sub{font-size:15px;margin:18px 0 10px;color:#24123f}
+#vd-cadastros{margin-top:18px}
 .vd-tabela td{padding:10px 12px;border-bottom:1px solid #f4effc;color:#26324a}
 .vd-tabela tr:last-child td{border-bottom:0}
 .vd-sit{display:inline-block;font-size:11px;font-weight:700;color:var(--cor);background:color-mix(in srgb,var(--cor) 11%,#fff);border-radius:20px;padding:3px 9px;white-space:nowrap}

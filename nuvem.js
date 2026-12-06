@@ -91,6 +91,20 @@ export async function lerTabela(tabela, consulta = 'select=*', chave = SESSAO) {
   const s = await sessao(chave); if (!s) return null;
   return pedir(`/rest/v1/${tabela}?${consulta}`, { token: s.access_token });
 }
+// Cadastro da página de entrada (nome, e-mail, WhatsApp): fica no servidor mesmo que a pessoa
+// não conclua a assinatura, para a dona ver quem se cadastrou (database/supabase_003_cadastros.sql).
+export async function registrarCadastro({ nome = '', email = '', whatsapp = '', crn = '', origem = '' } = {}) {
+  const s = await sessao(); if (!s) return false;
+  await pedir('/rest/v1/cadastros?on_conflict=user_id', { metodo: 'POST', token: s.access_token,
+    corpo: { user_id: s.id, nome, email: String(email).trim().toLowerCase(), whatsapp, crn, origem, atualizado_em: new Date().toISOString() },
+    cabecalhos: { Prefer: 'resolution=merge-duplicates,return=minimal' } });
+  return true;
+}
+// Funções do banco (RPC) com a sessão da conta (ex.: cadastros_resumo, só para a dona)
+export async function chamar(funcao, args = {}, chave = SESSAO) {
+  const s = await sessao(chave); if (!s) return null;
+  return pedir(`/rest/v1/rpc/${funcao}`, { metodo: 'POST', token: s.access_token, corpo: args });
+}
 // O que vai para a nuvem: o estado do sistema + a conta da assinatura (para entrar em outro aparelho)
 function pacote() {
   const estado = ler(ESTADO); if (!estado) return null;
