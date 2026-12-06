@@ -3,10 +3,10 @@
 // que tem o token em segredo, grava o relatório no Supabase (tabela relatorio_vendas). Aqui a dona entra
 // com a conta dela na nuvem e lê; só contas marcadas em public.donos conseguem ler
 // (database/supabase_002_vendas.sql). Nenhum token é pedido nem guardado no navegador.
-import { SITE } from './config-site.js?v=e014edb';
-import { moedaBR } from './assinatura.js?v=e014edb';
-import { baixarCSV } from './util-nutri.js?v=e014edb';
-import * as nuvem from './nuvem.js?v=e014edb';
+import { SITE } from './config-site.js?v=7d928d6';
+import { moedaBR } from './assinatura.js?v=7d928d6';
+import { baixarCSV } from './util-nutri.js?v=7d928d6';
+import * as nuvem from './nuvem.js?v=7d928d6';
 
 const CHAVE_TOKEN = 'mastigo-mp-token'; // token antigo, só para apagar de navegadores que o guardaram
 const MP = {

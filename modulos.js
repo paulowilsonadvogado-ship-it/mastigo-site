@@ -1,18 +1,18 @@
 // Agrega os módulos de consultório de nutrição ao app principal.
-import { createFinanceiro, financeiroInicial } from './financeiro.js?v=e014edb';
-import * as nuvem from './nuvem.js?v=e014edb';
-import { createAnamnese } from './anamnese.js?v=e014edb';
-import { createPlano } from './plano.js?v=e014edb';
-import { createPrescricao } from './prescricao.js?v=e014edb';
-import { createPortal } from './portal.js?v=e014edb';
-import { createBiblioteca } from './biblioteca.js?v=e014edb';
-import { createTrilha, trilhaDemo } from './trilha.js?v=e014edb';
-import { createVendas } from './vendas.js?v=e014edb';
-import { createCopia } from './copia.js?v=e014edb';
-import { perfilPadrao, lerImagem, uid } from './util-nutri.js?v=e014edb';
-import { SITE } from './config-site.js?v=e014edb';
-import { lerConta, salvarConta, situacao, diasRestantes, dataBR, moedaBR, verificarAssinatura, linkAssinatura } from './assinatura.js?v=e014edb';
-import { formatarTelefone } from './whatsapp.js?v=e014edb';
+import { createFinanceiro, financeiroInicial } from './financeiro.js?v=7d928d6';
+import * as nuvem from './nuvem.js?v=7d928d6';
+import { createAnamnese } from './anamnese.js?v=7d928d6';
+import { createPlano } from './plano.js?v=7d928d6';
+import { createPrescricao } from './prescricao.js?v=7d928d6';
+import { createPortal } from './portal.js?v=7d928d6';
+import { createBiblioteca } from './biblioteca.js?v=7d928d6';
+import { createTrilha, trilhaDemo } from './trilha.js?v=7d928d6';
+import { createVendas } from './vendas.js?v=7d928d6';
+import { createCopia } from './copia.js?v=7d928d6';
+import { perfilPadrao, lerImagem, uid } from './util-nutri.js?v=7d928d6';
+import { SITE } from './config-site.js?v=7d928d6';
+import { lerConta, salvarConta, situacao, diasRestantes, dataBR, moedaBR, verificarAssinatura, linkAssinatura } from './assinatura.js?v=7d928d6';
+import { formatarTelefone } from './whatsapp.js?v=7d928d6';
 
 export const paginasOcultas = { entrar: 'Área da família' };
 
@@ -88,7 +88,7 @@ export function createModulos(ctx) {
     return `<button class="badge selo-ativa" data-page="settings"><span class="dot"></span>Assinatura mensal</button>`;
   }
   function cartaoPlano() {
-    const c = lerConta(), st = situacao(c), e = ctx.esc, preco = moedaBR(SITE.preco);
+    const c = lerConta(), st = situacao(c), e = ctx.esc, preco = c?.promo === 'black' && c.precoPromo ? `${moedaBR(c.precoPromo)} (Black, ${c.mesesPromo || 12} meses)` : moedaBR(SITE.precoNormal || SITE.preco);
     if (st === 'sem-conta') return `<section class="card cartao-assinatura"><h2>Sua assinatura</h2><p>Você está usando a demonstração aberta. Para usar como sua, comece o teste grátis de ${SITE.diasTeste} dias: depois dele, ${preco} por mês, e você cancela quando quiser.</p><a class="button primary" href="./index.html#comecar">Começar o teste grátis</a></section>`;
     const linhas = [['Plano', `Mastigô · ${preco} por mês`], ['Titular', `${e(c.nome)} · ${e(c.email)}`],
       ['Teste grátis', `de ${dataBR(c.inicioTeste)} até ${dataBR(ultimoDiaTeste(c))}`],

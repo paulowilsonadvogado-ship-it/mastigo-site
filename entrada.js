@@ -1,9 +1,9 @@
 // Página de entrada: animação da escada do comer, cadastro do teste e envio ao Mercado Pago.
-import { SITE } from './config-site.js?v=e014edb';
-import { iconeAlimento } from './alimentos-icones.js?v=e014edb';
-import { normalizarTelefone, formatarTelefone } from './whatsapp.js?v=e014edb';
-import { novaConta, salvarConta, lerConta, moedaBR, linkAssinatura, usouTeste, jaUsouTeste } from './assinatura.js?v=e014edb';
-import { cadastrar, entrar as entrarNuvem, enviar, registrarCadastro } from './nuvem.js?v=e014edb';
+import { SITE } from './config-site.js?v=7d928d6';
+import { iconeAlimento } from './alimentos-icones.js?v=7d928d6';
+import { normalizarTelefone, formatarTelefone } from './whatsapp.js?v=7d928d6';
+import { novaConta, salvarConta, lerConta, moedaBR, linkAssinatura, usouTeste, jaUsouTeste } from './assinatura.js?v=7d928d6';
+import { cadastrar, entrar as entrarNuvem, enviar, registrarCadastro } from './nuvem.js?v=7d928d6';
 
 const $ = s => document.querySelector(s);
 const DIA = 86400000;
@@ -21,6 +21,42 @@ $('#c-enviar').textContent = SITE.checkoutUrl ? 'Continuar para cadastrar o cart
 $('#miuda-form').textContent = SITE.checkoutUrl
   ? 'No próximo passo você cadastra o cartão no Mercado Pago. Nada é cobrado hoje.'
   : 'Fase de lançamento: o cadastro do cartão ainda não está ativo, então o teste começa direto.';
+
+// ===== Promoção Black: faixa com contagem regressiva e preços (volta sozinho ao normal no fim do prazo) =====
+if (SITE.promo) {
+  const P = SITE.promo, fimPromo = Date.parse(P.ate), preco = moedaBR(P.preco), normal = moedaBR(SITE.precoNormal);
+  document.body.classList.add('com-black');
+  const faixa = document.createElement('a');
+  faixa.className = 'faixa-black'; faixa.href = '#comecar';
+  faixa.innerHTML = `<b>BLACK MASTIGÔ</b><span><s>${normal}</s> <strong>${preco}/mês</strong> por ${P.meses} meses + 7 dias grátis</span><span class="relogio-black">termina em <b id="black-tempo">--:--:--</b></span><em>Garantir</em>`;
+  document.body.prepend(faixa);
+  const pad = n => String(n).padStart(2, '0');
+  const tic = () => {
+    const r = fimPromo - Date.now();
+    if (r <= 0) { location.reload(); return; }
+    const h = Math.floor(r / 3600e3), m = Math.floor(r % 3600e3 / 60e3), sg = Math.floor(r % 60e3 / 1e3);
+    $('#black-tempo').textContent = `${pad(h)}:${pad(m)}:${pad(sg)}`;
+  };
+  tic(); setInterval(tic, 1000);
+  const ate = new Date(fimPromo).toLocaleString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' });
+  const heroiBotao = document.querySelector('.heroi-acoes .botao-roxo'); if (heroiBotao) heroiBotao.textContent = `Garantir ${preco}/mês + 7 dias grátis`;
+  $('#miuda-heroi').innerHTML = `<b>Black Mastigô até ${ate}:</b> 7 dias grátis e depois <s>${normal}</s> <b>${preco} por mês nas ${P.meses} primeiras mensalidades</b>. Cartão no Mercado Pago, nada é cobrado nos 7 dias. Cancele quando quiser.`;
+  const li = document.querySelector('.linha-tempo .cobranca p'); if (li) li.innerHTML = `${preco} no cartão (preço Black). Depois, todo mês no mesmo dia, até você cancelar; da 13ª mensalidade em diante, ${normal}.`;
+  const blocoPreco = document.querySelector('.preco');
+  if (blocoPreco) {
+    blocoPreco.classList.add('preco-black');
+    blocoPreco.querySelector('.sobrelinha').textContent = `Black Mastigô · até ${new Date(fimPromo).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' })}`;
+    blocoPreco.querySelector('.valor').insertAdjacentHTML('beforebegin', `<p class="de-black">de <s>${normal}</s> por</p>`);
+    blocoPreco.querySelector('.depois').innerHTML = `por <b>${P.meses} meses</b>, depois de <b>7 dias grátis</b>`;
+  }
+  const condUl = document.querySelector('#condicoes ul');
+  if (condUl) {
+    condUl.children[1].innerHTML = `Se você não cancelar até <b id="cond-fim">${dataLonga(fim)}</b>, a primeira mensalidade de <b>${preco}</b> (preço Black) é cobrada no cartão em <b id="cond-cobranca">${dataLonga(cobranca)}</b>.`;
+    condUl.children[1].insertAdjacentHTML('afterend', `<li>Preço Black: ${preco} por mês nas ${P.meses} primeiras mensalidades. A partir da ${P.meses + 1}ª, ${normal} por mês; avisaremos por e-mail com 30 dias de antecedência e você pode cancelar sem custo.</li>`);
+  }
+  const faq = [...document.querySelectorAll('details')].find(d => /primeira cobrança/i.test(d.textContent));
+  if (faq) faq.querySelector('p').textContent = `No 8º dia depois do cadastro. Quem assina na Black Mastigô paga ${preco} por mês nas ${P.meses} primeiras mensalidades e ${normal} a partir da ${P.meses + 1}ª. As cobranças acontecem todo mês, no mesmo dia.`;
+}
 
 // Dados do fornecedor no rodapé (Decreto 7.962/2013), quando preenchidos em config-site.js
 const e = SITE.empresa || {};
@@ -101,7 +137,7 @@ form.addEventListener('submit', async ev => {
       return falha(e.message, form.senha);
     } else nuvem = 'depois'; // sem internet ou servidor fora: segue o cadastro e ativa a nuvem depois em Minha clínica
   }
-  const conta = salvarConta(novaConta({ nome, email, whatsapp: tel, crn: String(v.crn || '').trim(), aceiteEm: new Date().toISOString(), termosVersao: '2026-11-18', aceiteTexto: [...document.querySelectorAll('#condicoes li')].map(li => li.textContent.trim()) }));
+  const conta = salvarConta(novaConta({ nome, email, whatsapp: tel, crn: String(v.crn || '').trim(), ...(SITE.promo ? { promo: 'black', precoPromo: SITE.promo.preco, mesesPromo: SITE.promo.meses } : {}), aceiteEm: new Date().toISOString(), termosVersao: '2026-12-06', aceiteTexto: [...document.querySelectorAll('#condicoes li')].map(li => li.textContent.trim()) }));
   conta.nuvem = nuvem; salvarConta(conta);
   if (nuvem === 'ok') { try { await registrarCadastro({ nome, email, whatsapp: tel, crn: conta.crn, origem: new URLSearchParams(location.search).get('utm_source') || document.referrer.replace(/^https?:\/\/([^/]+).*$/, '$1') || 'direto' }); } catch { /* não impede o cadastro */ } }
   if (nuvem === 'ok') { try { const local = JSON.parse(localStorage.getItem('pipoca-demo-v1') || 'null'); if (local) await enviar({ ...local, __conta: conta }); } catch { /* sobe na primeira abertura do sistema */ } }
